@@ -1,0 +1,11 @@
+.DS_Store
+Thumbs.db
+
+*.exe
+*.test
+*.out
+coverage.txt
+
+/dist/
+/build/
+/tmp/
