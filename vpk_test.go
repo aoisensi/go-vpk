@@ -7,11 +7,41 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
 )
+
+func TestGlob(t *testing.T) {
+	pkg := New()
+	for _, name := range []string{"a/z.txt", "a/b.txt", "a/sub/c.txt", "a/[x].txt", "a.txt"} {
+		if err := pkg.Add(name, strings.NewReader("")); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, tt := range []struct {
+		pattern string
+		want    []string
+	}{
+		{".", []string{"."}},
+		{"*", []string{"a", "a.txt"}},
+		{"a/*", []string{"a/[x].txt", "a/b.txt", "a/sub", "a/z.txt"}},
+		{"a/*.txt", []string{"a/[x].txt", "a/b.txt", "a/z.txt"}},
+		{"*/sub/?.txt", []string{"a/sub/c.txt"}},
+		{`a/\[x\].txt`, []string{"a/[x].txt"}},
+		{"missing/*", nil},
+	} {
+		got, err := fs.Glob(pkg, tt.pattern)
+		if err != nil || !reflect.DeepEqual(got, tt.want) {
+			t.Errorf("Glob(%q) = %q, %v; want %q", tt.pattern, got, err, tt.want)
+		}
+	}
+	if _, err := fs.Glob(New(), "missing/["); !errors.Is(err, path.ErrBadPattern) {
+		t.Errorf("Glob with malformed pattern = %v; want %v", err, path.ErrBadPattern)
+	}
+}
 
 func TestCreateOpenReadFile(t *testing.T) {
 	dir := t.TempDir()

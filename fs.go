@@ -14,6 +14,7 @@ var (
 	_ fs.ReadFileFS = (*VPK)(nil)
 	_ fs.ReadDirFS  = (*VPK)(nil)
 	_ fs.StatFS     = (*VPK)(nil)
+	_ fs.GlobFS     = (*VPK)(nil)
 )
 
 // Open opens a file or directory from the VPK.
@@ -59,6 +60,47 @@ func (v *VPK) ReadDir(name string) ([]fs.DirEntry, error) {
 		return nil, &fs.PathError{Op: "readdir", Path: name, Err: fs.ErrNotExist}
 	}
 	return entries, nil
+}
+
+// Glob returns the names of files and directories matching pattern.
+// The pattern syntax is the same as in path.Match.
+func (v *VPK) Glob(pattern string) ([]string, error) {
+	if _, err := path.Match(pattern, ""); err != nil {
+		return nil, err
+	}
+	if pattern == "." {
+		return []string{"."}, nil
+	}
+
+	v.mu.RLock()
+	defer v.mu.RUnlock()
+	if v.closed {
+		return nil, nil
+	}
+
+	matched := make(map[string]struct{})
+	for _, name := range v.order {
+		if !fs.ValidPath(name) || name == "." {
+			continue
+		}
+		// VPK stores only files. Each slash also marks an implicit directory.
+		for candidate := name; ; {
+			if ok, _ := path.Match(pattern, candidate); ok {
+				matched[candidate] = struct{}{}
+			}
+			slash := strings.LastIndexByte(candidate, '/')
+			if slash < 0 {
+				break
+			}
+			candidate = candidate[:slash]
+		}
+	}
+	var matches []string
+	for name := range matched {
+		matches = append(matches, name)
+	}
+	sort.Strings(matches)
+	return matches, nil
 }
 
 // Stat returns file or directory information for name.

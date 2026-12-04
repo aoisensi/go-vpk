@@ -53,6 +53,7 @@ this path does not know the original filename, `pkg.Save()` returns
 entries, err := fs.ReadDir(pkg, "materials")
 file, err := pkg.Open("materials/example.vmt")
 info, err := fs.Stat(pkg, "scripts/items/items_game.txt")
+matches, err := fs.Glob(pkg, "materials/*.vmt")
 ```
 
 `VPK` implements:
@@ -61,6 +62,7 @@ info, err := fs.Stat(pkg, "scripts/items/items_game.txt")
 - `fs.ReadFileFS`
 - `fs.ReadDirFS`
 - `fs.StatFS`
+- `fs.GlobFS`
 
 ## Create
 
