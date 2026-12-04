@@ -233,6 +233,7 @@ func (v *VPK) add(name string, r io.Reader, replace bool, opts ...EntryOption) e
 	if err := v.putEntry(e, data, replace); err != nil {
 		return err
 	}
+	v.rebuildOrderLocked()
 	return nil
 }
 
@@ -243,7 +244,6 @@ func (v *VPK) putEntry(e Entry, data []byte, replace bool) error {
 		return ErrExist
 	}
 	v.entries[name] = &entryState{entry: cloneEntry(e), data: cloneBytes(data)}
-	v.rebuildOrderLocked()
 	return nil
 }
 

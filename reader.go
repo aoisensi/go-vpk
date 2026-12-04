@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"path"
-	"sort"
 	"strings"
 )
 
@@ -137,9 +136,7 @@ func (v *VPK) readTree(r *bytes.Reader) error {
 			}
 		}
 	}
-	sort.Slice(v.order, func(i, j int) bool {
-		return v.order[i] < v.order[j]
-	})
+	v.rebuildOrderLocked()
 	return nil
 }
 
